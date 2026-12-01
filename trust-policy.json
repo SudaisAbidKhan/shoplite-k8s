@@ -7,7 +7,7 @@
     "Condition": {
       "StringEquals": {
         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-        "token.actions.githubusercontent.com:sub": "repo:github.com/uorakzai111-lab/Shoplite:ref:refs/heads/main"
+        "token.actions.githubusercontent.com:sub": "repo:uorakzai111-lab@263260652/Shoplite@1469328325:ref:refs/heads/main"
       }
     }
   }]

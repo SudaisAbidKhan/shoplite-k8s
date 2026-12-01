@@ -1,0 +1,111 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+data:
+  init.sql: |
+    CREATE TABLE IF NOT EXISTS products (
+        id    SERIAL PRIMARY KEY,
+        name  TEXT           NOT NULL,
+        price NUMERIC(10, 2) NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS stock (
+        product_id INTEGER PRIMARY KEY REFERENCES products (id),
+        quantity   INTEGER NOT NULL CHECK (quantity >= 0)
+    );
+
+    CREATE TABLE IF NOT EXISTS orders (
+        id         SERIAL PRIMARY KEY,
+        product_id INTEGER        NOT NULL REFERENCES products (id),
+        quantity   INTEGER        NOT NULL CHECK (quantity > 0),
+        total      NUMERIC(10, 2) NOT NULL,
+        created_at TIMESTAMP      NOT NULL DEFAULT now()
+    );
+
+    INSERT INTO products (name, price) VALUES
+        ('Keyboard', 4500),
+        ('Mouse',    1800),
+        ('Monitor', 32000);
+
+    INSERT INTO stock (product_id, quantity) VALUES
+        (1, 20),
+        (2, 50),
+        (3,  5);
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels:
+    app: postgres
+spec:
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+        tier: database
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: shoplite-env
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: 100m
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: init
+          configMap:
+            name: postgres-init
+  volumeClaimTemplates:
+    - metadata:
+        name: pgdata
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

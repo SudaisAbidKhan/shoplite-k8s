@@ -1,0 +1,47 @@
+# Optional, apply last:  kubectl apply -f k8s/network-policy.yaml
+# Same idea as the two Docker networks: only the frontend (and orders) can reach the backends,
+# and only the backends can reach Postgres.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-from-backends-only
+  namespace: shoplite
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              tier: backend
+      ports:
+        - port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backends-from-frontend-and-orders
+  namespace: shoplite
+spec:
+  podSelector:
+    matchLabels:
+      tier: backend
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: frontend
+      ports:
+        - port: 3000
+        - port: 8081
+        - port: 8082
+    - from:
+        - podSelector:
+            matchLabels:
+              app: orders
+      ports:
+        - port: 3000
+        - port: 8081

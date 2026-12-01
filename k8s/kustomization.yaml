@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: shoplite
+resources:
+  - postgres.yaml
+  - catalog.yaml
+  - inventory.yaml
+  - orders.yaml
+  - frontend.yaml
+images:
+  - name: 010044720133.dkr.ecr.ap-southeast-2.amazonaws.com/shoplite/frontend
+    newTag: 66597db
+  - name: 010044720133.dkr.ecr.ap-southeast-2.amazonaws.com/shoplite/catalog
+    newTag: 66597db
+  - name: 010044720133.dkr.ecr.ap-southeast-2.amazonaws.com/shoplite/inventory
+    newTag: 66597db
+  - name: 010044720133.dkr.ecr.ap-southeast-2.amazonaws.com/shoplite/orders
+    newTag: 66597db
