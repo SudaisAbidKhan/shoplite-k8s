@@ -1,0 +1,22 @@
+# Apply AFTER enabling MetalLB:
+#   minikube addons enable metallb -p shoplite
+#   kubectl apply -f k8s/metallb/metallb.yaml
+# Check your subnet with: minikube ip -p shoplite
+# Change the range below if your subnet is not 192.168.49.x
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: shoplite-pool
+  namespace: metallb-system
+spec:
+  addresses:
+    - 172.18.255.200-172.18.255.250
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: shoplite-l2
+  namespace: metallb-system
+spec:
+  ipAddressPools:
+    - shoplite-pool

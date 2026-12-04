@@ -1,0 +1,59 @@
+# Start:  kubectl scale deployment loadgen --replicas=1 -n shoplite
+# Stop:   kubectl scale deployment loadgen --replicas=0 -n shoplite
+# Change the target by editing TARGET_URL below, then apply and restart loadgen.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loadgen-config
+  namespace: shoplite
+data:
+  # Pick one:
+  #   http://frontend/api/catalog/products
+  #   http://frontend/api/inventory/stock/1
+  #   http://frontend/api/orders/orders
+  TARGET_URL: "http://frontend/api/catalog/products"
+  CONCURRENCY: "10"
+  DURATION: "600"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  namespace: shoplite
+  labels:
+    app: loadgen
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: loadgen
+  template:
+    metadata:
+      labels:
+        app: loadgen
+        tier: loadgen
+    spec:
+      containers:
+        - name: loadgen
+          image: busybox:1.36.1
+          envFrom:
+            - configMapRef:
+                name: loadgen-config
+          command: ["sh", "-c"]
+          args:
+            - |
+              end=$(( $(date +%s) + DURATION ))
+              i=0
+              while [ $i -lt $CONCURRENCY ]; do
+                ( while [ $(date +%s) -lt $end ]; do wget -q -O /dev/null "$TARGET_URL" || true; done ) &
+                i=$((i+1))
+              done
+              wait
+              sleep 86400
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi

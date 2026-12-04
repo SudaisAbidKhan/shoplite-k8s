@@ -1,0 +1,9 @@
+# Helm values for the Traefik chart (traefik/traefik)
+# MetalLB gives the Service an external address
+service:
+  spec:
+    type: LoadBalancer
+
+# Needed for test 5 (count requests per frontend Pod)
+accessLog:
+  enabled: true

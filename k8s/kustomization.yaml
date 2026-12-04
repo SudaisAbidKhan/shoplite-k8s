@@ -7,9 +7,15 @@ resources:
   - inventory.yaml
   - orders.yaml
   - frontend.yaml
+  - hpa.yaml
+  - loadgen.yaml
+  - backup.yaml
+  - network-policy.yaml
+  - part2-network-policy.yaml
+  - ingress.yaml
 images:
   - name: 010044720133.dkr.ecr.ap-southeast-2.amazonaws.com/shoplite/frontend
-    newTag: 66597db
+    newTag: part2
   - name: 010044720133.dkr.ecr.ap-southeast-2.amazonaws.com/shoplite/catalog
     newTag: 66597db
   - name: 010044720133.dkr.ecr.ap-southeast-2.amazonaws.com/shoplite/inventory
